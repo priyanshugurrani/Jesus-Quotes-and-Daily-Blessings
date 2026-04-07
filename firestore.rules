@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (uid)
+    // Fields:
+    //   - email: string (required)
+    //   - displayName: string (required)
+    //   - photoURL: string (optional)
+    //   - role: string (required, 'admin' | 'user')
+    //
+    // Collection: posts
+    // Document ID: postId
+    // Fields:
+    //   - imageUrl: string (required)
+    //   - caption: string (required)
+    //   - timestamp: timestamp (required)
+    //   - authorId: string (required)
+    //   - likesCount: number (required)
+    //   - commentsCount: number (required)
+    //
+    // Collection: posts/{postId}/comments
+    // Document ID: commentId
+    // Fields:
+    //   - postId: string (required)
+    //   - authorId: string (required)
+    //   - authorName: string (required)
+    //   - authorPhoto: string (optional)
+    //   - text: string (required)
+    //   - timestamp: timestamp (required)
+    //   - parentId: string (optional)
+    //
+    // Collection: posts/{postId}/likes
+    // Document ID: userId
+    // Fields:
+    //   - postId: string (required)
+    //   - userId: string (required)
+    //   - timestamp: timestamp (required)
+    //
+    // Collection: users/{userId}/diary
+    // Document ID: entryId
+    // Fields:
+    //   - userId: string (required)
+    //   - text: string (required)
+    //   - mood: string (required)
+    //   - moodMessage: string (required)
+    //   - timestamp: timestamp (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+          (request.auth.token.email == "priyanshugurrani3@gmail.com" && request.auth.token.email_verified == true)
+        );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role']) &&
+             data.email is string &&
+             data.displayName is string &&
+             data.role in ['admin', 'user'] &&
+             (!('isSubscribed' in data) || data.isSubscribed is bool);
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['imageUrl', 'caption', 'timestamp', 'authorId', 'likesCount', 'commentsCount']) &&
+             data.imageUrl is string &&
+             data.caption is string &&
+             data.timestamp is timestamp &&
+             data.authorId is string &&
+             data.likesCount is number &&
+             data.commentsCount is number;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['postId', 'authorId', 'authorName', 'text', 'timestamp']) &&
+             data.postId is string &&
+             data.authorId is string &&
+             data.authorName is string &&
+             data.text is string &&
+             data.text.size() > 0 &&
+             data.text.size() < 1000 &&
+             data.timestamp is timestamp &&
+             (!('isSubscribed' in data) || data.isSubscribed is bool) &&
+             (!('likesCount' in data) || data.likesCount is number) &&
+             (!('repliesCount' in data) || data.repliesCount is number);
+    }
+
+    function isValidCommentLike(data) {
+      return data.keys().hasAll(['commentId', 'userId', 'timestamp']) &&
+             data.commentId is string &&
+             data.userId is string &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidLike(data) {
+      return data.keys().hasAll(['postId', 'userId', 'timestamp']) &&
+             data.postId is string &&
+             data.userId is string &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidBookmark(data) {
+      return data.keys().hasAll(['postId', 'userId', 'timestamp']) &&
+             data.postId is string &&
+             data.userId is string &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidDiaryEntry(data) {
+      return data.keys().hasAll(['userId', 'text', 'mood', 'timestamp']) &&
+             data.userId is string &&
+             data.text is string &&
+             data.text.size() > 0 &&
+             data.text.size() < 5000 &&
+             data.mood is string &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll(['type', 'url', 'updatedAt']) &&
+             data.type in ['logo'] &&
+             data.url is string &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidStatus(data) {
+      return data.keys().hasAll(['userId', 'userName', 'type', 'createdAt', 'expiresAt']) &&
+             data.userId is string &&
+             data.userName is string &&
+             data.type in ['image', 'text'] &&
+             data.createdAt is timestamp &&
+             data.expiresAt is timestamp &&
+             (!('imageUrl' in data) || data.imageUrl is string) &&
+             (!('text' in data) || data.text is string) &&
+             (!('likesCount' in data) || data.likesCount is number) &&
+             (!('commentsCount' in data) || data.commentsCount is number);
+    }
+
+    function isValidStatusComment(data) {
+      return data.keys().hasAll(['statusId', 'authorId', 'authorName', 'text', 'timestamp']) &&
+             data.statusId is string &&
+             data.authorId is string &&
+             data.authorName is string &&
+             data.text is string &&
+             data.text.size() > 0 &&
+             data.text.size() < 500 &&
+             data.timestamp is timestamp;
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'user' || isAdmin());
+      allow update: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidPost(request.resource.data);
+      allow update: if (isAdmin() && isValidPost(request.resource.data)) || 
+                      (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'commentsCount']));
+      allow delete: if isAdmin();
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && isValidComment(request.resource.data) && request.resource.data.authorId == request.auth.uid;
+        allow update: if isAuthenticated() && (
+          (resource.data.authorId == request.auth.uid && isValidComment(request.resource.data)) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'repliesCount']))
+        );
+        allow delete: if isAuthenticated() && (resource.data.authorId == request.auth.uid || isAdmin());
+
+        match /likes/{userId} {
+          allow read: if true;
+          allow create: if isAuthenticated() && isValidCommentLike(request.resource.data) && request.resource.data.userId == request.auth.uid;
+          allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+        }
+      }
+
+      match /likes/{userId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && isValidLike(request.resource.data) && request.resource.data.userId == request.auth.uid;
+        allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /users/{userId}/diary/{entryId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /users/{userId}/bookmarks/{postId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidBookmark(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /app_config/{configId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidAppConfig(request.resource.data);
+    }
+
+    match /statuses/{statusId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                      request.resource.data.userId == request.auth.uid && 
+                      isValidStatus(request.resource.data);
+      allow update: if isAuthenticated() && (
+                      (resource.data.userId == request.auth.uid && isValidStatus(request.resource.data)) ||
+                      (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'commentsCount']))
+                    );
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && isValidStatusComment(request.resource.data) && request.resource.data.authorId == request.auth.uid;
+        allow delete: if isAuthenticated() && (resource.data.authorId == request.auth.uid || isAdmin());
+      }
+
+      match /likes/{userId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && isValidLike(request.resource.data) && request.resource.data.userId == request.auth.uid;
+        allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}

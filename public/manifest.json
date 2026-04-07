@@ -1,0 +1,22 @@
+{
+  "name": "Jesus Loves Earth",
+  "short_name": "JesusLovesEarth",
+  "description": "A spiritual application for daily inspiration and private diary entries.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDFCF8",
+  "theme_color": "#d97706",
+  "icons": [
+    {
+      "src": "https://picsum.photos/seed/cross/192/192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://picsum.photos/seed/cross/512/512",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

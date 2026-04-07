@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "user"] }
+      },
+      "required": ["email", "displayName", "role"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Inspirational image post created by admin.",
+      "type": "object",
+      "properties": {
+        "imageUrl": { "type": "string" },
+        "caption": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "authorId": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" }
+      },
+      "required": ["imageUrl", "caption", "timestamp", "authorId"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "User comment on a post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhoto": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "parentId": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "repliesCount": { "type": "integer" }
+      },
+      "required": ["postId", "authorId", "authorName", "text", "timestamp"]
+    },
+    "CommentLike": {
+      "title": "CommentLike",
+      "description": "User like on a comment.",
+      "type": "object",
+      "properties": {
+        "commentId": { "type": "string" },
+        "userId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commentId", "userId", "timestamp"]
+    },
+    "Like": {
+      "title": "Like",
+      "description": "User like on a post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "userId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "userId", "timestamp"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "User bookmarked post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "userId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "userId", "timestamp"]
+    },
+    "DiaryEntry": {
+      "title": "DiaryEntry",
+      "description": "Private diary entry with mood.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "mood": { "type": "string" },
+        "moodMessage": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "mood", "moodMessage", "timestamp"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Application configuration like logo.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["logo"] },
+        "url": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["type", "url", "updatedAt"]
+    },
+    "Status": {
+      "title": "Status",
+      "description": "User status/story visible for 24 hours.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "text": { "type": "string" },
+        "type": { "type": "string", "enum": ["image", "text"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" }
+      },
+      "required": ["userId", "userName", "type", "createdAt", "expiresAt"]
+    },
+    "StatusComment": {
+      "title": "StatusComment",
+      "description": "Comment on a user status.",
+      "type": "object",
+      "properties": {
+        "statusId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhoto": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["statusId", "authorId", "authorName", "text", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles." },
+    "/posts/{postId}": { "schema": "Post", "description": "Admin-controlled posts." },
+    "/posts/{postId}/comments/{commentId}": { "schema": "Comment", "description": "Comments on posts." },
+    "/posts/{postId}/comments/{commentId}/likes/{userId}": { "schema": "CommentLike", "description": "Likes on comments." },
+    "/posts/{postId}/likes/{userId}": { "schema": "Like", "description": "Likes on posts." },
+    "/users/{userId}/diary/{entryId}": { "schema": "DiaryEntry", "description": "Private diary entries." },
+    "/users/{userId}/bookmarks/{postId}": { "schema": "Bookmark", "description": "User bookmarked posts." },
+    "/app_config/{configId}": { "schema": "AppConfig", "description": "Application configuration." },
+    "/statuses/{statusId}": { "schema": "Status", "description": "User statuses." },
+    "/statuses/{statusId}/comments/{commentId}": { "schema": "StatusComment", "description": "Comments on statuses." },
+    "/statuses/{statusId}/likes/{userId}": { "schema": "Like", "description": "Likes on statuses." }
+  }
+}
